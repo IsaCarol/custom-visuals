@@ -1,0 +1,213 @@
+-- ============================================================
+-- FUNÇÃO: _CSS.CARD.STYLE
+-- Descrição: Gera a string CSS que estiliza os cards HTML.
+--            Deve ser passada como primeiro argumento de
+--            _HTML.CSS.CARD.CONSTRUCTOR.
+--
+-- Parâmetros:
+--   Display (int64)
+--     0 → cards empilhados em COLUNA (flex-direction: column)
+--     1 → cards lado a lado em LINHA  (flex-direction: row)
+--
+-- Retorno: TEXT — bloco CSS completo para injeção no <style>
+-- ============================================================
+
+createOrReplace
+
+    function '_CSS.CARD.STYLE' =
+            (Display: int64 val) =>
+
+                    VAR _Display = IF( Display = 0, "column", "row" )
+
+                    VAR _Result =
+                    "
+            body {
+                margin: 0;
+                background: transparent;
+            }
+
+            p {
+                margin: 0;
+            }
+
+            .outspace {
+                width: 100%;
+                height: fit-content;
+                display: flex;
+                flex-direction: " & _Display & ";
+                gap: 14px;
+            }
+
+            /* CARD */
+            .card {
+                position: relative;
+                flex: 1;
+                min-width: 0;
+                display: flex;
+                flex-direction: column;
+                border-radius: 14px;
+                border: 1px solid #E9EDF5;
+                background: #FFFFFF;
+                overflow: hidden;
+                box-sizing: border-box;
+                box-shadow:
+                    0 1px 2px rgba(15, 23, 42, 0.03),
+                    0 4px 12px rgba(15, 23, 42, 0.04);
+                transition: all .2s ease;
+            }
+
+            .card:hover {
+                transform: translateY(-1px);
+                box-shadow:
+                    0 2px 4px rgba(15, 23, 42, 0.04),
+                    0 8px 20px rgba(15, 23, 42, 0.06);
+            }
+
+            /* BARRA SUPERIOR */
+            .card-topbar {
+                width: 100%;
+                height: 2px;
+                background: #283d69;
+                flex-shrink: 0;
+            }
+
+            /* BODY */
+            .card-body {
+                display: flex;
+                flex-direction: column;
+                padding: 14px 18px 12px 18px;
+                gap: 6px;
+            }
+
+            /* TITULO */
+            .title {
+                font-size: 10px;
+                color: #6B7280;
+                font-family: 'Segoe UI', sans-serif;
+                font-weight: 500;
+                line-height: 1;
+                margin-bottom: 2px;
+                text-align: center;
+            }
+
+            /* LINHA PRINCIPAL */
+            .container {
+                width: 100%;
+                display: flex;
+                align-items: flex-start;
+                justify-content: space-between;
+            }
+
+            /* VALOR */
+            .callout {
+                font-size: 20px;
+                font-weight: 600;
+                color: #111827;
+                font-family: 'Segoe UI', sans-serif;
+                line-height: 1.15;
+                letter-spacing: -0.02em;
+            }
+
+            /* BLOCO INFERIOR */
+            .referenceLabel {
+                width: 100%;
+                display: flex;
+                align-items: center;
+                justify-content: space-between;
+                margin-top: 4px;
+                gap: 8px;
+            }
+
+            /* META */
+            .reference-meta {
+                display: flex;
+                align-items: center;
+                gap: 4px;
+                flex-wrap: wrap;
+            }
+
+            .reference-title {
+                font-size: 11px;
+                color: #6B7280;
+                font-family: 'Segoe UI', sans-serif;
+                font-weight: 600;
+                line-height: 1;
+                text-transform: uppercase;
+            }
+
+            .reference-value {
+                font-size: 13px;
+                color: #4B5563;
+                font-family: 'Segoe UI', sans-serif;
+                font-weight: 600;
+                line-height: 1.1;
+            }
+
+            /* VARIAÇÃO */
+            .detailLabel {
+                display: flex;
+                flex-direction: row;
+                align-items: center;
+                justify-content: flex-end;
+                gap: 2px;
+                margin-left: auto;
+            }
+
+            .detail-value {
+                font-size: 12px;
+                font-family: 'Segoe UI', sans-serif;
+                font-weight: 700;
+                line-height: 1;
+                letter-spacing: -0.01em;
+                white-space: nowrap;
+            }
+
+            /* TOOLTIP */
+            .tooltip {
+                font-size: 12px;
+                position: absolute;
+                opacity: 0;
+                transform: translateY(6px);
+                transition: opacity .25s ease, transform .25s ease;
+                z-index: 2;
+                pointer-events: none;
+                text-align: center;
+                margin: 2%;
+                color: #374151;
+            }
+
+            /* INFO */
+            .info {
+                position: absolute;
+                top: 10px;
+                right: 10px;
+                width: 18px;
+                height: 18px;
+                border-radius: 50%;
+                color: #CDA177;
+                background: #fff;
+                display: flex;
+                align-items: center;
+                justify-content: center;
+                font-weight: 600;
+                font-size: 10px;
+                box-shadow: 0 2px 6px rgba(0,0,0,0.12);
+                border: none;
+                cursor: pointer;
+            }
+
+            .info:hover ~ .container .callout,
+            .info:focus ~ .container .callout {
+                opacity: 0;
+            }
+
+            .info:hover ~ .container .tooltip,
+            .info:focus ~ .container .tooltip {
+                opacity: 1;
+                transform: translateY(0);
+                pointer-events: auto;
+            }
+            "
+
+                    RETURN
+                        _Result

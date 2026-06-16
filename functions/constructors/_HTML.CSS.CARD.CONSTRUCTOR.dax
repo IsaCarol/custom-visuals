@@ -1,0 +1,63 @@
+-- ============================================================
+-- FUNÇÃO: _HTML.CSS.CARD.CONSTRUCTOR
+-- Descrição: Combina o CSS gerado por _CSS.CARD.STYLE com os
+--            blocos HTML gerados por _HTML.CARD.MULTI_LABEL.DETAIL
+--            e entrega o documento HTML completo para o visual
+--            HTML Content Lite.
+--
+-- Parâmetros:
+--   CSS (TEXT)
+--     String CSS retornada por _CSS.CARD.STYLE(Display).
+--
+--   CardsHTML (TABLE)
+--     Tabela cujo único valor escalar é o HTML dos cards.
+--     Na prática, passe um construtor de tabela com uma linha:
+--       { _HTML.CARD.MULTI_LABEL.DETAIL(...) }
+--     Múltiplos grupos de cards podem ser concatenados passando
+--     mais de um item na tabela (cada item é um grupo).
+--
+-- Retorno: TEXT — documento HTML completo (<!DOCTYPE html> … </html>)
+--
+-- Uso típico:
+--   Cards.Tela1 =
+--       _HTML.CSS.CARD.CONSTRUCTOR(
+--           _CSS.CARD.STYLE( 1 ),
+--           { _HTML.CARD.MULTI_LABEL.DETAIL( ... ) }
+--       )
+-- ============================================================
+
+createOrReplace
+
+    function '_HTML.CSS.CARD.CONSTRUCTOR' =
+            (
+                CSS       : text val,
+                CardsHTML : TABLE VAL
+            ) =>
+
+                    -- Extrai o HTML de cada linha da tabela e concatena
+                    VAR _CardsBody =
+                        CONCATENATEX(
+                            CardsHTML,
+                            [Value1],
+                            UNICHAR(10)
+                        )
+
+                    VAR _Result =
+                    "<!DOCTYPE html>
+<html lang='pt-BR'>
+<head>
+    <meta charset='UTF-8'>
+    <meta name='viewport' content='width=device-width, initial-scale=1.0'>
+    <style>
+" & CSS & "
+    </style>
+</head>
+<body>
+    <div class='outspace'>
+" & _CardsBody & "
+    </div>
+</body>
+</html>"
+
+                    RETURN
+                        _Result

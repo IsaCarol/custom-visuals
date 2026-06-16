@@ -1,0 +1,156 @@
+-- ============================================================
+-- FUNÇÃO: _HTML.CARD.MULTI_LABEL.DETAIL
+-- Descrição: Gera o bloco HTML de um ou mais cards, cada um
+--            com título, valor principal (callout), linhas de
+--            referência e indicador de variação colorido.
+--
+-- Parâmetros:
+--   CalloutBase (TABLE)
+--     Tabela de construtores com as colunas:
+--       Value1 → CalloutTitle    (TEXT)   — título do card
+--       Value2 → Callout         (TEXT)   — valor principal exibido
+--       Value3 → CalloutTooltip  (TEXT)   — texto do tooltip (BLANK = sem botão [i])
+--       Value4 → CalloutTooltipFontSize (TEXT) — ex: "style='font-size:10px'"
+--
+--   ReferenceLabelBase (TABLE)
+--     Tabela de construtores com as colunas:
+--       Value1 → CalloutTitle            (TEXT)  — chave de join com CalloutBase
+--       Value2 → ReferenceLabelTitle     (TEXT)  — rótulo da linha (ex: "MA:")
+--       Value3 → ReferenceLabel          (TEXT)  — valor formatado da referência
+--       Value4 → ReferenceLabelDescription (TEXT) — descrição exibida no tooltip
+--       Value5 → (reservado)
+--
+--   DetailLabelBase (TABLE)
+--     Tabela de construtores com as colunas:
+--       Value1 → CalloutTitle                    (TEXT)    — chave de join
+--       Value2 → ReferenceLabelTitle             (TEXT)    — chave de join secundária
+--       Value3 → DetailLabel                     (NUMERIC) — valor bruto da variação
+--       Value4 → DetailLabelFormatingString      (TEXT)    — formato DAX (ex: "+0.0%;-0.0%")
+--       Value5 → DetailLabelConditionalFormating (NUMERIC) — valor para lógica de cor
+--                                                            > 0 → verde ▲
+--                                                            < 0 → vermelho ▼
+--                                                            = 0 → cinza
+--
+-- Retorno: TEXT — fragmento HTML de cards prontos para o constructor
+-- ============================================================
+
+createOrReplace
+
+    function '_HTML.CARD.MULTI_LABEL.DETAIL' =
+            (
+                        CalloutBase        : TABLE VAL,
+                        ReferenceLabelBase : TABLE VAL,
+                        DetailLabelBase    : TABLE VAL
+                    ) =>
+
+                    -- ── 1. Normaliza tabela de callouts ─────────────────────────
+                    VAR _CalloutBase =
+                        z_HTML.CARD__BASE_TABLE_SELECTOR__(CalloutBase)
+
+                    -- ── 2. Normaliza tabela de reference labels ──────────────────
+                    VAR _ReferenceLabelBase =
+                        z_HTML.CARD.MULTI_LABEL__BASE_TABLE_SELECTOR__(ReferenceLabelBase)
+
+                    -- ── 3. Normaliza tabela de detail labels ─────────────────────
+                    VAR _DetailLabelBase =
+                        SELECTCOLUMNS(
+                            DetailLabelBase,
+                            "CalloutTitle",                         [Value1] & "",
+                            "ReferenceLabelTitle",                  [Value2],
+                            "DetailLabel",                          [Value3],
+                            "DetailLabelFormatingString",           [Value4],
+                            "DetailLabelConditionalFormating",      [Value5]
+                        )
+
+                    -- ── 4. Join: reference + detail ──────────────────────────────
+                    VAR _ReferenceLabelQuery =
+                        SELECTCOLUMNS(
+                            NATURALLEFTOUTERJOIN(
+                                _ReferenceLabelBase,
+                                _DetailLabelBase
+                            ),
+                            [CalloutTitle],
+                            [ReferenceLabelTitle],
+                            [ReferenceLabel],
+                            [ReferenceLabelDescription],
+                            [DetailLabelConditionalFormating],
+                            "DetailLabel",
+                                FORMAT(
+                                    [DetailLabel],
+                                    COALESCE( [DetailLabelFormatingString], "0" )
+                                )
+                        )
+
+                    -- ── 5. Gera HTML por linha de referência ─────────────────────
+                    VAR _ReferenceLabelQueryHTML =
+                        SUMMARIZE(
+                            _ReferenceLabelQuery,
+                            [CalloutTitle],
+                            "ReferenceLabelHTML",
+                            CONCATENATEX(
+                                FILTER(
+                                    _ReferenceLabelQuery,
+                                    [CalloutTitle] = EARLIER( [CalloutTitle], 1 )
+                                ),
+
+                                VAR _NumVal = [DetailLabelConditionalFormating]
+                                VAR _Arrow  = IF( _NumVal > 0, "▲ ", IF( _NumVal < 0, "▼ ", "" ) )
+                                VAR _FG     = IF( _NumVal > 0, "#22C55E", IF( _NumVal < 0, "#EF4444", "#6B7280" ) )
+
+                                RETURN
+                                "<div class='container'>
+                                    <div class='referenceLabel'>
+                                        <div class='reference-meta'>
+                                            <span class='reference-title'>" & [ReferenceLabelTitle] & "</span>
+                                            <span class='reference-value'>" & [ReferenceLabel] & "</span>
+                                        </div>
+                                        <div class='detailLabel'>
+                                            <span class='detail-value' style='color:" & _FG & ";'>" & _Arrow & [DetailLabel] & "</span>
+                                        </div>
+                                    </div>
+                                    <div class='tooltip'><p>" & [ReferenceLabelDescription] & "</p></div>
+                                </div>",
+
+                                UNICHAR(10)
+                            )
+                        )
+
+                    -- ── 6. Join callout + HTML de referências ────────────────────
+                    VAR _JoinedQuery =
+                        SELECTCOLUMNS(
+                            NATURALLEFTOUTERJOIN( _CalloutBase, _ReferenceLabelQueryHTML ),
+                            [CalloutTitle],
+                            [Callout],
+                            [CalloutTooltip],
+                            [CalloutTooltipFontSize],
+                            [ReferenceLabelHTML]
+                        )
+
+                    -- ── 7. Monta HTML final dos cards ────────────────────────────
+                    VAR _Result =
+                        VAR _TableWithCards =
+                            ADDCOLUMNS(
+                                _JoinedQuery,
+                                "HTML_Cards_Column",
+                                "<div class='card'>
+                                    <div class='card-topbar'></div>
+                                    <div class='card-body'>
+                                        <p class='title'>" & [CalloutTitle] & "</p>"
+                                & IF(
+                                    NOT ISBLANK( [CalloutTooltip] ),
+                                    "<button class='info' aria-label='Informações'>i</button>"
+                                )
+                                & "<div class='container'>
+                                            <div class='callout'><p>" & [Callout] & "</p></div>
+                                            <div class='tooltip' " & [CalloutTooltipFontSize] & "><p>" & [CalloutTooltip] & "</p></div>
+                                        </div>
+                                        " & [ReferenceLabelHTML] & "
+                                    </div>
+                                </div>"
+                            )
+
+                        RETURN
+                            CONCATENATEX( _TableWithCards, [HTML_Cards_Column], UNICHAR(10) )
+
+                    RETURN
+                        _Result

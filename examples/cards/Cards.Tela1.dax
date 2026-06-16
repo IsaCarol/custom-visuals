@@ -1,0 +1,64 @@
+-- ============================================================
+-- EXEMPLO: Cards.Tela1
+-- Descrição: Medida DAX de exemplo que monta 5 cards de
+--            acompanhamento de cotações médico-hospitalares.
+--
+-- Contexto do relatório:
+--   Painel de cotações cirúrgicas — acompanhamento mensal vs.
+--   mesmo período do ano anterior (MA).
+--
+-- Cards gerados:
+--   1. COTAÇÕES TOTAIS
+--   2. INICIAIS / ORÇAMENTO
+--   3. PENDENTE AGENDAMENTO
+--   4. AGENDADAS
+--   5. CIRURGIAS REALIZADAS
+--
+-- Layout: row (horizontal), 1 linha de referência por card
+-- ============================================================
+
+Cards.Tela1 =
+
+VAR _Result =
+    _HTML.CSS.CARD.CONSTRUCTOR(
+
+        -- CSS: cards lado a lado (1 = row)
+        _CSS.CARD.STYLE( 1 ),
+
+        {
+            _HTML.CARD.MULTI_LABEL.DETAIL(
+
+                -- ── CalloutBase: título + valor principal ──────────────────
+                {
+                    ( "COTAÇÕES TOTAIS",         [Total Cotações MG],                    BLANK(), BLANK() ),
+                    ( "INICIAIS/ORÇAMENTO",       [Cotações Iniciais],                    BLANK(), BLANK() ),
+                    ( "PENDENTE AGENDAMENTO",     [Cotações Pendente Agendamento],         BLANK(), BLANK() ),
+                    ( "AGENDADAS",               [Cotações Agendado],                     BLANK(), BLANK() ),
+                    ( "CIRURGIAS REALIZADAS",     [Cirurgias Realizadas],                  BLANK(), BLANK() )
+                },
+
+                -- ── ReferenceLabelBase: rótulo + valor de referência ───────
+                --    Estrutura: ( CalloutTitle, Rótulo, Valor, Descrição tooltip )
+                {
+                    ( "COTAÇÕES TOTAIS",         "MA:",   [Total Cotações AA],                            BLANK(), BLANK() ),
+                    ( "INICIAIS/ORÇAMENTO",       "MA:",   [Cotações Iniciais MA],                         BLANK(), BLANK() ),
+                    ( "PENDENTE AGENDAMENTO",     "MA:",   [Cotações Pendente Agendamento MA],              BLANK(), BLANK() ),
+                    ( "AGENDADAS",               "MA:",   [Cotações Agendado MA],                          BLANK(), BLANK() ),
+                    ( "CIRURGIAS REALIZADAS",     "VALOR:", [Valor Cirurgias Realizadas], "R$ #,0.00",      BLANK() )
+                },
+
+                -- ── DetailLabelBase: variação com seta e cor ───────────────
+                --    Estrutura: ( CalloutTitle, Rótulo, Valor, FormatoDAX, ValorCondicional )
+                --    ValorCondicional: > 0 → ▲ verde | < 0 → ▼ vermelho | 0 → cinza
+                {
+                    ( "COTAÇÕES TOTAIS",         "MA:",  [% Cotações MG],                    "+0.0%;-0.0%", [% Cotações MG]                    ),
+                    ( "INICIAIS/ORÇAMENTO",       "MA:",  [% Cotações Iniciais],               "+0.0%;-0.0%", [% Cotações Iniciais]               ),
+                    ( "PENDENTE AGENDAMENTO",     "MA:",  [% Cotações Pendente Agendamento],    "+0.0%;-0.0%", [% Cotações Pendente Agendamento]   ),
+                    ( "AGENDADAS",               "MA:",  [% Cotações Agendado],                "+0.0%;-0.0%", [% Cotações Agendado]               )
+                    -- Nota: CIRURGIAS REALIZADAS não possui % variação neste exemplo
+                }
+            )
+        }
+    )
+
+RETURN _Result
